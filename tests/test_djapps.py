@@ -179,7 +179,12 @@ def test_traktor_roundtrip_windows(scanned, tmp_path):
     txt = open(nml, encoding="utf-8").read()
     for m in plan:
         assert esc(path_to_nml(m.dst)[2]) in txt
-    assert esc(path_to_key(plan[0].dst)) in txt
+    # The test playlist holds the first two songs: both playlist keys must point at the new locations
+    moved = {os.path.normcase(m.src): m.dst for m in plan}
+    for p in paths[:2]:
+        new_key = esc(path_to_key(moved[os.path.normcase(p)]))
+        assert f'KEY="{new_key}"' in txt
+        assert f'KEY="{esc(path_to_key(p))}"' not in txt
     assert txt.count("<CUE_V2") == len(paths)
 
 
