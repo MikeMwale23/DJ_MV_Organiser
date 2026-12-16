@@ -6,6 +6,8 @@ A Windows app for DJs with big music collections. It sorts songs into tidy folde
 
 **Using it:** see the **[user guide](docs/USER_GUIDE.md)**, also available inside the app under Settings.
 
+**Printable guide with pictures:** **[DJ-MV-Organiser-Guide.pdf](docs/guide/DJ-MV-Organiser-Guide.pdf)** covers download, install and every page of the app step by step.
+
 ## What it does
 
 - **Organise** 30,000+ songs into folders by genre, decade, year, artist, album, A-Z, heat level, BPM range, key, label or format, in any order you like. Every batch is previewed first, moved only after you confirm, and can be undone.
