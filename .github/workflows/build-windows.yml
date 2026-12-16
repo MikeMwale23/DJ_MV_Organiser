@@ -48,9 +48,11 @@ jobs:
           $exe = Join-Path $PWD "dist\DJ MV Organiser\DJ MV Organiser.exe"
           $out = Join-Path $env:RUNNER_TEMP "selftest.json"
           $p = Start-Process -FilePath $exe -ArgumentList "--self-test", "`"$out`"" -Wait -PassThru
+          if (Test-Path $out) { Get-Content $out }
+          if (Test-Path "$out.crash.txt") { Write-Host "Crash traceback:"; Get-Content "$out.crash.txt" }
           if (!(Test-Path $out)) { throw "Self-test wrote no report (exit code $($p.ExitCode))" }
-          Get-Content $out
           $report = Get-Content $out -Raw | ConvertFrom-Json
+          if ($report.stage -ne "done") { throw "Self-test stopped at '$($report.stage)' (exit code $($p.ExitCode))" }
           if (-not $report.ok) { throw "Self-test failed" }
 
       - name: Read version

@@ -29,7 +29,21 @@ def _tone(sr: int = 44100, seconds: float = 12.0, bpm: float = 124.0):
 
 def run(out_path: str | None) -> int:
     report: dict = {"ok": False, "python": sys.version, "frozen": bool(getattr(sys, "frozen", False)), "checks": {}}
+
+    def stage(name: str) -> None:
+        """Save the report so far, so a hard crash still shows how far the test got."""
+        report["stage"] = name
+        if out_path:
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(json.dumps(report, indent=2, default=str))
+
+    crash_file = None
+    if out_path:
+        import faulthandler
+        crash_file = open(out_path + ".crash.txt", "w", encoding="utf-8")
+        faulthandler.enable(crash_file, all_threads=True)
     try:
+        stage("start")
         import soundfile as sf
 
         from .analyzer import run_analysis
@@ -50,6 +64,7 @@ def run(out_path: str | None) -> int:
                 files[ext] = p
             except Exception as e:
                 report["checks"][f"write{ext}"] = f"skipped: {e}"
+        stage("decoders")
         for name, fn in (("miniaudio", decode._via_miniaudio), ("soundfile", decode._via_soundfile),
                          ("av", decode._via_av)):
             for ext, p in files.items():
@@ -58,8 +73,10 @@ def run(out_path: str | None) -> int:
                     report["checks"][f"{name}{ext}"] = f"ok {len(samples)} samples"
                 except Exception as e:
                     report["checks"][f"{name}{ext}"] = f"failed: {e}"
+        stage("scan")
         lib = Library()
         scan_folders(lib, [os.path.join(tmp, "Music")])
+        stage("analysis")
         t0 = time.time()
         res = run_analysis(lib, Settings(), workers=1, use_processes=True)
         report["checks"]["process_pool_analysis"] = f"{res.done} done, {res.failed} failed in {time.time() - t0:.1f}s"
@@ -72,11 +89,13 @@ def run(out_path: str | None) -> int:
         keys_ok = all(report["checks"]["key"])
 
         # Every page of the interface is bundled
+        stage("interface_modules")
         import importlib
         pages = ["library", "trackinfo", "albumart", "tagdoctor", "genres", "organise", "history", "heat",
                  "harmonic", "analytics", "setbuilder", "crates", "djapps", "settings"]
         missing = []
-        for m in ["djmv.ui.main_window", "djmv.ui.tagdialog", "djmv.ui.prowidgets"] + [f"djmv.ui.pages.{x}" for x in pages]:
+        for m in ["PySide6.QtWidgets", "PySide6.QtCharts", "djmv.ui.theme", "djmv.ui.widgets", "djmv.ui.main_window", "djmv.ui.tagdialog", "djmv.ui.prowidgets"] + [f"djmv.ui.pages.{x}" for x in pages]:
+            stage(f"import {m}")
             try:
                 importlib.import_module(m)
             except Exception as e:
@@ -85,6 +104,7 @@ def run(out_path: str | None) -> int:
 
         # Album art: shrink a picture and write it into an MP3 and read it back
         art_ok = False
+        stage("album_art")
         if ".mp3" in files:
             try:
                 from PySide6.QtCore import QBuffer, QByteArray, QIODevice
@@ -110,8 +130,17 @@ def run(out_path: str | None) -> int:
         report["ok"] = (decoders_ok and res.done == len(files) and res.failed == 0
                         and any(b and 115 < b < 133 for b in bpms) and keys_ok and not missing
                         and (art_ok or ".mp3" not in files))
+        stage("done")
     except Exception:
         report["error"] = traceback.format_exc()
+    if crash_file:
+        import faulthandler
+        faulthandler.disable()
+        crash_file.close()
+        try:
+            os.remove(out_path + ".crash.txt")
+        except OSError:
+            pass
     text = json.dumps(report, indent=2, default=str)
     if out_path:
         with open(out_path, "w", encoding="utf-8") as f:
