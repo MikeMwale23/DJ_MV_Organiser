@@ -1,0 +1,7 @@
+# Runtime libraries for DJ MV Organiser (minimum versions; newer releases are fine)
+PySide6>=6.6
+mutagen>=1.47
+numpy>=1.26
+miniaudio>=1.59
+soundfile>=0.12.1
+av>=12.0
