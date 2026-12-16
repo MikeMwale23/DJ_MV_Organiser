@@ -65,8 +65,8 @@ exe = EXE(
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name=APP)
 
-# PyInstaller's bootloader reserves a 1 MB stack, less than python.exe's 2 MB; libsndfile's MP3 encoder
-# overflows it. Raise it for the app, its threads and its heat scan worker processes.
+# PyInstaller's bootloader reserves about 2 MB of stack, which the built app overflowed inside libsndfile's
+# MP3 encoder. Raise it for the app, its threads and its heat scan worker processes.
 if sys.platform == "win32":
     sys.path.insert(0, os.path.join(ROOT, "packaging"))
     from set_stack_size import set_stack_size

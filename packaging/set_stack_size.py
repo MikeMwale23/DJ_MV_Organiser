@@ -1,9 +1,8 @@
 """Raise the stack reserve in a Windows .exe header.
 
-PyInstaller's bootloader gives the app's main thread (and every thread and heat scan worker process,
-which use the same .exe) a 1 MB stack. Some audio libraries need more than that (libsndfile's MP3
-encoder overflows it), while python.exe itself reserves 2 MB. Reserving more costs no memory until
-it is used.
+PyInstaller's bootloader reserves about 2 MB of stack for the app's main thread (and every thread and
+heat scan worker process, which use the same .exe). The built app overflowed that inside libsndfile's
+MP3 encoder on Windows. Reserving more costs no memory until it is used.
 
 Usage: python set_stack_size.py "dist/DJ MV Organiser/DJ MV Organiser.exe" [megabytes]
 """
