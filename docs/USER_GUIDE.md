@@ -1,6 +1,6 @@
 # DJ MV Organiser user guide
 
-DJ MV Organiser sorts a big music collection into tidy folders, works out a heat level (green, amber or red) for every song before you ever play it, keeps your DJ software's library pointing at the right files, and shows charts about what you own and what you actually play.
+DJ MV Organiser sorts a big music collection into tidy folders, works out a heat level (green, amber or red) and the musical key of every song before you ever play it, suggests songs that mix well together, fixes messy tags and missing album art, keeps your DJ software's library pointing at the right files, and shows charts about what you own and what you actually play.
 
 If you haven't installed it yet, start with the [install guide](INSTALL.md).
 
@@ -12,8 +12,18 @@ These hold everywhere in the app:
 - **Nothing moves until you've previewed it and said yes.** Every move shows you the exact old and new location first.
 - **Every batch can be undone** from **History and Undo**, including the changes made to your DJ software.
 - **Your DJ software's database is backed up before every change**, and the app refuses to touch it while that DJ program is open.
-- **Heat levels stay inside the app.** They are never written into your files.
-- **No internet.** The app does everything on your PC.
+- **Tags and album art change only when you say so.** Every tag or cover change is previewed or confirmed first, and can be undone from **History and Undo**. Heat levels always stay inside the app.
+- **Internet only for album art lookups you ask for.** Everything else runs on your PC. The first time you click a lookup button the app asks permission, and it only ever sends an artist and album name.
+
+## Finding your way round
+
+The sidebar is grouped into five sections:
+
+- **Library:** Library, Track Info, Album Art, Tag Doctor, Genre Tagger.
+- **Organise:** Organise, History and Undo.
+- **Analyse:** Heat Scan, Harmonic Mixing, Analytics.
+- **Play:** Set Builder, Smart Crates.
+- **Setup:** DJ Apps, Settings.
 
 ---
 
@@ -22,7 +32,7 @@ These hold everywhere in the app:
 1. **Library > Scan folders** reads the tags on every song (genre, artist, album, year, BPM if tagged). Nothing changes on disk.
 2. **DJ Apps > Import play history** brings in play counts and last-played dates from your DJ software.
 3. **Heat Scan > Scan songs not yet scanned** measures BPM, key, energy, danceability and heat for every song in the background.
-4. **Genre Tagger** fixes songs with a missing or wrong genre.
+4. **Tag Doctor** and **Genre Tagger** fix missing or messy tags, and **Album Art** fills in missing covers.
 5. **Analytics** shows what's in the collection and what gets played.
 6. **Organise** moves the collection into folders, one batch at a time, after a preview.
 
@@ -38,7 +48,8 @@ The Library page lists every song the app knows about.
 - **Scan folders** reads the tags of new and changed songs. Run it again whenever you add music. **Stop** pauses it; the next scan carries on.
 - **Search and filters:** type any part of a title, artist, album or genre, or filter by genre, decade, heat level, BPM range (from / to) and played or never played. Click a column heading to sort.
 - **Heat column:** a coloured dot (green, amber, red) once a song has been heat scanned.
-- **Right-click** one or more songs to set their genre, heat scan them now, start a set from them, or show them in File Explorer.
+- **Double-click** a song to open it in **Track Info**.
+- **Right-click** one or more songs to open Track Info, find songs that mix with it, set album art, edit tags, check tags in Tag Doctor, set the genre, heat scan them now, start a set from them, or show them in File Explorer.
 
 Supported formats: MP3, FLAC, WAV, M4A/AAC, OGG/Opus, AIFF (and WMA tags for reading).
 
@@ -72,9 +83,79 @@ Buttons:
 - **Rescan everything** analyses every song again (for example after changing the BPM range).
 - **Stop** stops after the current songs; finished results are kept.
 
-The scan uses several CPU cores (set under **Scan settings**; automatic uses all but one). Expect around 30 minutes to 2 hours for 30,000 songs. You can keep using the app while it runs.
+The scan uses several CPU cores (set under **Scan settings**; automatic uses all but one). Expect roughly 1 to 3 hours for 30,000 songs, depending on the PC and the drive the music is on. You can keep using the app while it runs.
 
 Heat, BPM and key are estimates from the audio, like the ones in DJ software. They are right for most dance music and can be off on songs with no clear beat, live recordings or big tempo changes. If you'd rather keep the BPM your DJ software already wrote into the tags, tick **Trust the BPM already in a song's tags** in Settings.
+
+---
+
+## Track Info
+
+Everything about one song on one page. Pick a song from the list on the left (type to search), or double-click it on the Library page.
+
+- **Header:** album art, title, artist, album, year and heat level, with buttons to **Edit tags**, set **Album art**, **Find songs that mix with this** and **Show in File Explorer**.
+- **Tempo:** the BPM the app uses and where it came from (the heat scan or the file's tag). If the scan got half or double the real tempo, click **Half** or **Double**, or **Type it** in. **Reset** goes back to the detected value. These corrections stay in the app and are used everywhere: filters, Harmonic Mixing, sets and crates.
+- **Key:** the key in Camelot (like 8A) and musical form (like A minor), how sure the scan is, and the next most likely key. If you know better, choose the right key from **Correct the key**; **Reset** undoes it.
+- **Sound and heat:** energy, danceability, loudness (LUFS) and peak level.
+- **File:** format, bitrate, length, size and full location.
+- **Tags in the file:** what's actually written in the song's tags.
+- **Mixes well into:** the best harmonic matches from your library.
+- **Play history:** play count, last played and recent plays imported from your DJ software.
+- **Draw waveform:** reads the whole song and draws its shape (takes a few seconds).
+
+---
+
+## Harmonic Mixing
+
+Mixing between compatible keys keeps a blend sounding clean. This page uses the Camelot wheel that DJ software uses.
+
+- **The wheel:** each slice is a key, with the number of your songs in that key. Outer ring = major (B), inner ring = minor (A). Click a slice to see songs that mix from that key.
+- **Which moves count as a good mix:** tick the moves you like:
+  - **Same key** (8A to 8A).
+  - **One step round the wheel** (8A to 7A or 9A).
+  - **Relative major or minor** (8A to 8B).
+  - **Diagonal mood shift** (8A to 9B), **Energy boost (+2)** and **Semitone lift (+7)** for bolder changes.
+- **Tempo tolerance:** how far the BPM can be from the starting song, in percent. Tick **Half and double time** to include songs at half or double the tempo.
+- **Choose a song** at the top (double-click it) to see every song that mixes with it, best first, with the reason for each. Filter by heat or genre, or type a different starting BPM.
+- **Build a set:** double-click a match (or select it and click **Mix on from this song**) to add it to **My set** and make it the new starting song, so you can chain a whole set song by song. **Add to my set** adds the selected matches without moving on. **Remove** and **Clear** tidy the set. **Save as playlist (M3U)...** saves the set as a playlist any DJ program can load.
+- **Key gaps** tells you which keys you have few songs in.
+
+Keys come from the heat scan, or from the key tag in the file if the song hasn't been scanned.
+
+---
+
+## Album Art
+
+Shows every album and whether its songs have cover art: **All songs**, **Some songs** or **No art**.
+
+1. Pick an album. The preview shows its current cover, and the candidates list shows every cover found: art already in some of the songs, and any image in the album's folder (like cover.jpg).
+2. To get a different cover:
+   - **Find online** looks the album up on MusicBrainz and the Cover Art Archive (free, public music databases). The first time, the app asks if that's OK; only the artist and album name are sent.
+   - **Choose image file...** uses any picture on your PC (JPG, PNG, WebP or BMP).
+3. Click a candidate to preview it.
+4. **Use this cover for the whole album**, or select songs in the list and click **Only the selected songs**. Tick **Skip songs that already have art** to fill only the gaps.
+5. Confirm. The cover is shrunk to a sensible size (1000 pixels by default; change it in Settings) and written into the songs. The old art is kept so you can undo from **History and Undo**.
+
+**Look up all missing covers...** searches online for every album in the list with no art, then shows the best match for each with a tick box. Untick any that look wrong, then confirm, and the ticked covers are written in one go. You can stop the lookup at any time. Lookups run at about one album per second, as the databases ask.
+
+---
+
+## Tag Doctor
+
+Finds and fixes messy tags.
+
+**Find problems tab:**
+
+1. Tick what to look for, such as no artist, no genre, junk like "(Official Video)" or website names in titles, the artist repeated in the title, track numbers in titles, ALL CAPS, extra spaces, the same artist or genre spelled different ways, and songs whose artist and title can be filled from the file name.
+2. Choose **Whole library** or **Songs sent from the Library page** (right-click songs in Library and choose **Check tags in Tag Doctor**).
+3. Click **Check tags**. Each problem is listed with the song, the field, what it is now and what it will become.
+4. Untick anything you don't want changed (**Tick all** and **Untick all** help), then **Fix the ticked problems...** and confirm. Problems marked "by hand" need you to type the right value; double-click one to open the song.
+
+**Write BPM and key...** writes the detected BPM and key into the files so other DJ software can see them. Choose how keys are written (Am, 8A or 1m) in Settings. Tick **Replace BPM and key tags that are already there** to overwrite existing ones.
+
+**Bulk edit tab:** select songs (or right-click songs in Library and choose **Edit tags...**), then **Edit tags on the selected songs...**. With one song you see every field filled in. With several, tick only the fields you want to change; everything else is left alone.
+
+Every fix and edit is recorded and can be undone from **History and Undo**.
 
 ---
 
@@ -209,6 +290,25 @@ Uses BPM, key (Camelot) and heat to suggest what to play next or to chain a whol
 
 ---
 
+## Smart Crates
+
+A smart crate is a saved filter that fills itself. Add 200 new songs and they land in the right crates automatically.
+
+1. Click **New**, or start from a preset: Peak time bangers, Warm-up, Forgotten gems, Never played, New this month.
+2. Set the rules: genres, BPM range, heat, key (with the mixing moves from Harmonic Mixing), decades, played or never played or not played for a number of days, added in the last number of days, words in the title or artist, file formats and minimum energy. Choose the order and a song limit.
+3. The song list updates as you change rules. **Save crate** keeps it.
+4. Tick the DJ software to export to:
+   - **VirtualDJ:** a list in VirtualDJ's MyLists folder (or the exports folder if VirtualDJ isn't found).
+   - **Serato:** a crate written into the `_Serato_\Subcrates` folder on the drive the songs are on. Songs on another drive go into a playlist file instead.
+   - **rekordbox:** an XML file. In rekordbox, set it under **Preferences > Advanced > rekordbox xml**, then find the playlists in the rekordbox xml section.
+   - **Traktor:** an NML file to import from the Traktor browser.
+   - **Engine DJ, DJUCED** and anything else: an M3U8 playlist to import.
+5. Tick **Order songs so each mixes into the next** to sort the crate by key and tempo. **Export this crate** exports the one on screen, and **Export all crates** refreshes every saved crate at once. **Open exports folder** shows the files.
+
+Exporting only writes new playlist files and never moves songs. Close your DJ software before exporting to it so it picks up the new crates when it opens.
+
+---
+
 ## History and Undo
 
 - **Organise batches:** every move batch, with its date, layout and song count.
@@ -216,12 +316,17 @@ Uses BPM, key (Camelot) and heat to suggest what to play next or to chain a whol
   - **Undo this batch...** moves the songs back and points your DJ software's library and playlists back at the old locations. A fresh backup of the DJ files is taken first, and only file paths are changed, so anything you've done in your DJ software since the move (new cue points, new plays) is kept. Close your DJ software before undoing.
   - **Update DJ software again** reapplies the path changes to your DJ software, for example if it was open during the move or you've just ticked another app.
 - **Genre changes:** every Genre Tagger batch. **Undo this genre change...** puts the old genres back.
+- **Tag and album art changes:** every Tag Doctor fix, tag edit, BPM and key write, and album art change. **Show details** lists every song with the old and new values. **Undo these tag changes...** puts back exactly what each song had, including its old cover.
 
 ---
 
 ## Settings
 
-- General options, such as trusting the BPM already in a song's tags.
+- General options, such as trusting the BPM already in a song's tags and the default organise batch size.
+- **How keys are written into tags:** musical (Am, works in every DJ app), Camelot (8A) or Open Key (1m).
+- **Largest album art size:** covers bigger than this are shrunk before they go into a song.
+- **Allow album art lookup online:** whether Album Art may use MusicBrainz and the Cover Art Archive.
+- **Folder for exported playlists:** where crates and sets are saved (Documents\DJ MV Organiser Exports if left empty).
 - **Open data folder**, **Open DJ backups**, **Open logs**: quick ways to the app's own files in `%LOCALAPPDATA%\DJMVOrganiser`.
 - **Forget songs that are no longer on disk:** clears songs you've deleted or moved outside the app from the library list. It doesn't touch any file.
 - **Show the welcome steps again.**
@@ -240,5 +345,9 @@ Uses BPM, key (Camelot) and heat to suggest what to play next or to chain a whol
 **I organised while my DJ software was open.** The app won't start a move while it detects a ticked DJ program running. If you moved files some other way, use **Update DJ software again** on the batch in History.
 
 **Why are some songs "Unknown Genre"?** Their files have no genre tag. Use the Genre Tagger's "No genre" list to fix them in bulk before organising.
+
+**Is the key always right?** Key detection is right for most songs but not all, especially ones with few chords or lots of key changes. Track Info shows how sure the scan is and the next most likely key. If you know better, correct it there and the app uses your choice everywhere.
+
+**Will tag changes break VirtualDJ?** No. Tags are written into the song files where they are, so file paths don't change. VirtualDJ reads the new tags next time it scans the song.
 
 **Where is my data?** `%LOCALAPPDATA%\DJMVOrganiser`: the library database, settings, DJ backups and logs. Your music stays where you put it.

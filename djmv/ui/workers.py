@@ -56,10 +56,11 @@ class JobRunner(QObject):
         self.job: Job | None = None
         self._cb = (None, None, None)
         self._threads: dict[QThread, Job] = {}  # keep references until each thread has fully stopped
+        self._active = False                     # a job is running and hasn't reported back yet
 
     @property
     def busy(self) -> bool:
-        return self.thread is not None and self.thread.isRunning()
+        return self._active
 
     def start(self, fn, on_progress=None, on_done=None, on_fail=None) -> Job:
         if self.busy:
@@ -77,6 +78,7 @@ class JobRunner(QObject):
         th.finished.connect(self._cleanup)
         self._threads[th] = job
         self.thread, self.job = th, job
+        self._active = True
         th.start()
         return job
 
@@ -87,11 +89,13 @@ class JobRunner(QObject):
 
     @Slot(object)
     def _finished(self, result) -> None:
+        self._active = False
         if self._cb[1]:
             self._cb[1](result)
 
     @Slot(str)
     def _failed(self, err: str) -> None:
+        self._active = False
         if self._cb[2]:
             self._cb[2](err)
         else:
@@ -102,8 +106,8 @@ class JobRunner(QObject):
             self.job.stop()
 
     def wait(self, ms: int = 10000) -> None:
-        if self.thread:
-            self.thread.wait(ms)
+        for th in list(self._threads):
+            th.wait(ms)
 
     @Slot()
     def _cleanup(self) -> None:

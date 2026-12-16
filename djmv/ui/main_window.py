@@ -6,32 +6,48 @@ import sys
 
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtWidgets import (
-    QButtonGroup, QDialog, QHBoxLayout, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QTextBrowser,
-    QVBoxLayout, QWidget,
+    QButtonGroup, QDialog, QFrame, QHBoxLayout, QMainWindow, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
+    QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from .. import APP_NAME, __version__
+from .pages.albumart import AlbumArtPage
 from .pages.analytics import AnalyticsPage
+from .pages.crates import CratesPage
 from .pages.djapps import DJAppsPage
 from .pages.genres import GenrePage
+from .pages.harmonic import HarmonicPage
 from .pages.heat import HeatPage
 from .pages.history import HistoryPage
 from .pages.library import LibraryPage
 from .pages.organise import OrganisePage
 from .pages.setbuilder import SetBuilderPage
 from .pages.settings import SettingsPage
+from .pages.tagdoctor import TagDoctorPage
+from .pages.trackinfo import TrackInfoPage
 from .welcome import WelcomeDialog
 from .widgets import button, label
 
+# (key, text, page class); a None class starts a new section in the sidebar
 NAV = [
+    ("", "Library", None),
     ("library", "Library", LibraryPage),
-    ("organise", "Organise", OrganisePage),
+    ("trackinfo", "Track Info", TrackInfoPage),
+    ("albumart", "Album Art", AlbumArtPage),
+    ("tagdoctor", "Tag Doctor", TagDoctorPage),
     ("genres", "Genre Tagger", GenrePage),
-    ("heat", "Heat Scan", HeatPage),
-    ("analytics", "Analytics", AnalyticsPage),
-    ("sets", "Set Builder", SetBuilderPage),
-    ("djapps", "DJ Apps", DJAppsPage),
+    ("", "Organise", None),
+    ("organise", "Organise", OrganisePage),
     ("history", "History and Undo", HistoryPage),
+    ("", "Analyse", None),
+    ("heat", "Heat Scan", HeatPage),
+    ("harmonic", "Harmonic Mixing", HarmonicPage),
+    ("analytics", "Analytics", AnalyticsPage),
+    ("", "Play", None),
+    ("sets", "Set Builder", SetBuilderPage),
+    ("crates", "Smart Crates", CratesPage),
+    ("", "Setup", None),
+    ("djapps", "DJ Apps", DJAppsPage),
     ("settings", "Settings", SettingsPage),
 ]
 
@@ -67,7 +83,14 @@ class MainWindow(QMainWindow):
         self.nav_buttons: dict[str, QPushButton] = {}
         group = QButtonGroup(self)
         group.setExclusive(True)
+        nav_box = QWidget()
+        nl = QVBoxLayout(nav_box)
+        nl.setContentsMargins(0, 0, 0, 0)
+        nl.setSpacing(1)
         for key, text, cls in NAV:
+            if cls is None:
+                nl.addWidget(label(text.upper(), "NavSection"))
+                continue
             page = cls(ctx, self)
             self.pages[key] = page
             self.stack.addWidget(page)
@@ -78,8 +101,15 @@ class MainWindow(QMainWindow):
             b.clicked.connect(lambda _c=False, k=key: self.go(k))
             group.addButton(b)
             self.nav_buttons[key] = b
-            sl.addWidget(b)
-        sl.addStretch(1)
+            nl.addWidget(b)
+        nl.addStretch(1)
+        nav_scroll = QScrollArea()
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setFrameShape(QFrame.NoFrame)
+        nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        nav_scroll.setWidget(nav_box)
+        nav_scroll.setObjectName("NavScroll")
+        sl.addWidget(nav_scroll, 1)
         sl.addWidget(button("User guide", slot=self.open_guide))
         root.addWidget(side)
         root.addWidget(self.stack, 1)
@@ -113,6 +143,22 @@ class MainWindow(QMainWindow):
         self.go("sets")
         self.pages["sets"].set_seed(track_id)
         self.pages["sets"].suggest()
+
+    def open_track_info(self, track_id: int) -> None:
+        self.go("trackinfo")
+        self.pages["trackinfo"].show_track(track_id)
+
+    def open_harmonic(self, track_id: int) -> None:
+        self.go("harmonic")
+        self.pages["harmonic"].set_seed_id(track_id)
+
+    def open_album_art(self, track_id: int) -> None:
+        self.go("albumart")
+        self.pages["albumart"].show_track_album(track_id)
+
+    def open_tag_editor(self, ids: list[int]) -> None:
+        self.go("tagdoctor")
+        self.pages["tagdoctor"].show_bulk(ids)
 
     def show_welcome(self) -> None:
         dlg = WelcomeDialog(self.ctx, self)
@@ -151,9 +197,9 @@ class MainWindow(QMainWindow):
             ) != QMessageBox.Yes:
                 event.ignore()
                 return
+        from .workers import JobRunner
         for page in self.pages.values():
-            runner = getattr(page, "runner", None)
-            if runner and runner.busy:
+            for runner in [v for v in vars(page).values() if isinstance(v, JobRunner)]:
                 runner.stop()
                 runner.wait(60000)
         self.ctx.settings.window_geometry = bytes(self.saveGeometry().toBase64()).decode()

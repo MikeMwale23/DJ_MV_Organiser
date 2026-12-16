@@ -1,7 +1,6 @@
 import os
 import shutil
 
-import pytest
 
 from djmv.genres import assign_genre, undo_genre_batch
 from djmv.model import enrich

@@ -9,8 +9,10 @@ cleanly into the Windows build. The method:
   folded into the user's BPM range.
 * Pulse clarity and beat regularity: how strongly and evenly the beat stands
   out (the core of "danceability").
-* Key: a chromagram correlated with Krumhansl-Kessler key profiles, reported
-  in musical and Camelot notation.
+* Key: MikeCrate's detector (keydetect.py): harmonic-only, tuning-corrected
+  chroma plus a bass chroma, matched to Krumhansl-Kessler and Temperley
+  profiles, reported in musical and Camelot notation with a confidence.
+* Loudness: integrated LUFS of the analysed part (loudness.py).
 * Energy: loudness, onset density, brightness and bass weight.
 * Heat score: the average of energy and danceability, 0-100. The app turns it
   into green, amber or red using thresholds the user can change.
@@ -23,16 +25,8 @@ import time
 
 import numpy as np
 
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2
 SR = 22050
-
-_KEY_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
-_MAJOR = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
-_MINOR = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
-_CAMELOT_MAJOR = {"B": "1B", "F#": "2B", "C#": "3B", "Ab": "4B", "Eb": "5B", "Bb": "6B",
-                  "F": "7B", "C": "8B", "G": "9B", "D": "10B", "A": "11B", "E": "12B"}
-_CAMELOT_MINOR = {"Ab": "1A", "Eb": "2A", "Bb": "3A", "F": "4A", "C": "5A", "G": "6A",
-                  "D": "7A", "A": "8A", "E": "9A", "B": "10A", "F#": "11A", "C#": "12A"}
 
 
 def _frames(y: np.ndarray, n_fft: int, hop: int) -> np.ndarray:
@@ -165,42 +159,6 @@ def beat_regularity(onset: np.ndarray, period: float | None) -> float:
     return float(np.clip((peak - 1.0 / n_bins) / (1.0 - 1.0 / n_bins) * 3.0, 0, 1))
 
 
-def estimate_key(y: np.ndarray, sr: int):
-    """Return (key name like "Am", camelot like "8A", confidence)."""
-    n_fft, hop = 8192, 4096
-    mag = stft_mag(y, n_fft, hop)
-    freqs = np.arange(mag.shape[1]) * sr / n_fft
-    sel = (freqs >= 65.0) & (freqs <= 2100.0)
-    pitch = 69 + 12 * np.log2(freqs[sel] / 440.0)
-    pc = np.round(pitch).astype(int) % 12
-    # Emphasise tonal peaks: compare each bin with its neighbourhood.
-    m = mag[:, sel]
-    energy = np.sqrt(m).sum(axis=0)
-    chroma = np.bincount(pc, weights=energy, minlength=12)
-    if chroma.sum() <= 0:
-        return None, None, 0.0
-    chroma = chroma / chroma.sum()
-    best = (-2.0, None, None)
-    scores = []
-    for root in range(12):
-        for mode, prof in (("maj", _MAJOR), ("min", _MINOR)):
-            r = np.corrcoef(chroma, np.roll(prof, root))[0, 1]
-            scores.append(r)
-            if r > best[0]:
-                best = (r, root, mode)
-    scores.sort(reverse=True)
-    r, root, mode = best
-    name = _KEY_NAMES[root]
-    if mode == "maj":
-        key = name
-        camelot = _CAMELOT_MAJOR[name]
-    else:
-        key = name + "m"
-        camelot = _CAMELOT_MINOR[name]
-    conf = float(np.clip((scores[0] - scores[1]) * 5, 0, 1))
-    return key, camelot, conf
-
-
 def _clip01(x: float) -> float:
     return float(min(1.0, max(0.0, x)))
 
@@ -257,7 +215,17 @@ def analyse_samples(y: np.ndarray, sr: int = SR, bpm_min: float = 70.0, bpm_max:
     centroid = float(np.mean((power * freqs).sum(axis=1) / total))
     bass_ratio = float(power[:, freqs < 150].sum() / total.sum())
 
-    key, camelot, key_conf = estimate_key(y, sr)
+    from .keydetect import detect as detect_key
+    from .loudness import integrated_lufs, peak_db
+
+    kr = detect_key(y, sr)
+    if kr is not None:
+        key, camelot, key_conf = kr.short, kr.camelot, kr.confidence
+        candidates = ", ".join(f"{name} {score:.2f}" for score, name in kr.candidates)
+        tuning = round(kr.tuning_cents, 1)
+    else:
+        key, camelot, key_conf, candidates, tuning = None, None, 0.0, None, None
+    lufs = integrated_lufs(y, sr)
 
     loud_n = _clip01((loud_p90 + 28.0) / 20.0)
     onset_n = _clip01((onset_rate - 1.0) / 5.0)
@@ -284,6 +252,10 @@ def analyse_samples(y: np.ndarray, sr: int = SR, bpm_min: float = 70.0, bpm_max:
         "brightness": round(centroid, 0),
         "pulse_clarity": round(pulse, 3),
         "onset_rate": round(onset_rate, 2),
+        "lufs": round(lufs, 1) if lufs is not None else None,
+        "peak_db": peak_db(y),
+        "key_candidates": candidates,
+        "tuning_cents": tuning,
         "error": None,
     }
 

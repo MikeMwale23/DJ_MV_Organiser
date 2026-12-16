@@ -23,8 +23,10 @@ QMainWindow, QWidget#Page, QStackedWidget, QScrollArea, QScrollArea > QWidget > 
 QWidget#Sidebar {{ background: {PANEL}; border-right: 1px solid {BORDER}; }}
 QLabel#Brand {{ font-size: 15pt; font-weight: 700; color: {TEXT}; padding: 18px 16px 2px 16px; }}
 QLabel#BrandSub {{ color: {MUTED}; padding: 0 16px 14px 16px; font-size: 9pt; }}
+QLabel#NavSection {{ color: {MUTED}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; padding: 12px 18px 3px 18px; }}
+QScrollArea#NavScroll, QScrollArea#NavScroll > QWidget > QWidget {{ background: {PANEL}; }}
 QPushButton#Nav {{
-    text-align: left; padding: 10px 16px; border: none; border-radius: 8px; margin: 1px 8px;
+    text-align: left; padding: 7px 16px; border: none; border-radius: 8px; margin: 0px 8px;
     background: transparent; color: {TEXT_2}; font-size: 10.5pt;
 }}
 QPushButton#Nav:hover {{ background: {PANEL_2}; color: {TEXT}; }}

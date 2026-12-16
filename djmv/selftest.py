@@ -63,12 +63,53 @@ def run(out_path: str | None) -> int:
         t0 = time.time()
         res = run_analysis(lib, Settings(), workers=1, use_processes=True)
         report["checks"]["process_pool_analysis"] = f"{res.done} done, {res.failed} failed in {time.time() - t0:.1f}s"
-        bpms = [t.get("bpm_detected") for t in lib.all_tracks()]
+        rows = lib.all_tracks()
+        bpms = [t.get("bpm_detected") for t in rows]
         report["checks"]["bpm"] = bpms
+        report["checks"]["key"] = [t.get("camelot") for t in rows]
+        report["checks"]["lufs"] = [t.get("lufs") for t in rows]
         lib.close()
+        keys_ok = all(report["checks"]["key"])
+
+        # Every page of the interface is bundled
+        import importlib
+        pages = ["library", "trackinfo", "albumart", "tagdoctor", "genres", "organise", "history", "heat",
+                 "harmonic", "analytics", "setbuilder", "crates", "djapps", "settings"]
+        missing = []
+        for m in ["djmv.ui.main_window", "djmv.ui.tagdialog", "djmv.ui.prowidgets"] + [f"djmv.ui.pages.{x}" for x in pages]:
+            try:
+                importlib.import_module(m)
+            except Exception as e:
+                missing.append(f"{m}: {e}")
+        report["checks"]["interface_modules"] = "ok" if not missing else missing
+
+        # Album art: shrink a picture and write it into an MP3 and read it back
+        art_ok = False
+        if ".mp3" in files:
+            try:
+                from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+                from PySide6.QtGui import QColor, QImage
+
+                from .artwork import prepare_image
+                from .tags import read_art, write_art
+
+                img = QImage(1600, 900, QImage.Format_RGB32)
+                img.fill(QColor(200, 40, 90))
+                ba = QByteArray()
+                buf = QBuffer(ba)
+                buf.open(QIODevice.WriteOnly)
+                img.save(buf, "PNG")
+                buf.close()
+                data = prepare_image(bytes(ba), 1000)
+                write_art(files[".mp3"], data)
+                art_ok = read_art(files[".mp3"]) == data
+                report["checks"]["album_art"] = "ok" if art_ok else "read back differs"
+            except Exception as e:
+                report["checks"]["album_art"] = f"failed: {e}"
         decoders_ok = all(str(report["checks"].get(f"miniaudio{e}", "")).startswith("ok") for e in (".wav", ".flac"))
         report["ok"] = (decoders_ok and res.done == len(files) and res.failed == 0
-                        and any(b and 115 < b < 133 for b in bpms))
+                        and any(b and 115 < b < 133 for b in bpms) and keys_ok and not missing
+                        and (art_ok or ".mp3" not in files))
     except Exception:
         report["error"] = traceback.format_exc()
     text = json.dumps(report, indent=2, default=str)

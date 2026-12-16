@@ -6,7 +6,7 @@ from collections import defaultdict
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit, QListWidget,
+    QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QProgressBar, QSplitter, QTableView, QTabWidget, QVBoxLayout, QWidget,
 )
 

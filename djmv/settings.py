@@ -46,6 +46,14 @@ class Settings:
     update_dj_libraries_after_moves: bool = True
     update_dj_playlists: bool = True
 
+    # Tags, art, harmonic mixing, exports
+    key_tag_style: str = "musical"       # musical ("Am") | camelot ("8A") | openkey ("1m") when writing key tags
+    art_max_size: int = 1000             # long side in pixels for embedded covers
+    harmonic_rules: list[str] = field(default_factory=lambda: ["same", "adjacent", "relative"])
+    bpm_tolerance: float = 6.0           # percent
+    exports_dir: str = ""                # blank = Documents\DJ MV Organiser Exports
+    art_online_ok: bool = False          # he agreed to look covers up on MusicBrainz / Cover Art Archive
+
     # Interface
     first_run_done: bool = False
     window_geometry: str = ""

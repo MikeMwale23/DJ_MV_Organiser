@@ -8,7 +8,7 @@ from typing import Callable
 
 from .db import Library
 from .paths import fs
-from .tags import read_file, write_genre
+from .tags import write_genre
 
 # Common DJ genres offered as suggestions alongside the ones already in the library.
 COMMON_GENRES = [
@@ -49,8 +49,7 @@ def assign_genre(
         old = t.get("genre")
         try:
             write_genre(fs(t["path"]), genre)
-            row = read_file(t["path"])
-            lib.upsert_tracks([row])
+            lib.refresh_after_tag_write(t["id"], t["path"])
             status, err = "done", None
             res.changed += 1
         except Exception as e:
@@ -81,7 +80,7 @@ def undo_genre_batch(lib: Library, batch_id: int) -> GenreResult:
         path = t["path"] if t else e["path"]
         try:
             write_genre(fs(path), e["old_genre"] or "")
-            lib.upsert_tracks([read_file(path)])
+            lib.refresh_after_tag_write(e["track_id"], path)
             with lib.tx() as c:
                 c.execute("UPDATE genre_edits SET status='undone' WHERE id=?", (e["id"],))
             res.changed += 1

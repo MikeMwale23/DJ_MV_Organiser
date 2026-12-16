@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit, QListWidget,
-    QListWidgetItem, QMessageBox, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    QListWidgetItem, QMessageBox, QSpinBox, QTableWidget, QTableWidgetItem,
 )
 
 from ...setbuilder import build_set, compatible, suggest_next, write_csv, write_m3u

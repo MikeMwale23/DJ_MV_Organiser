@@ -15,7 +15,7 @@ from typing import Iterable, Iterator
 
 from .paths import app_data_dir, norm_key
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS tracks (
     year INTEGER, date_tag TEXT, track_no INTEGER, disc_no INTEGER,
     duration REAL, bitrate INTEGER, sample_rate INTEGER,
     tag_bpm REAL, tag_key TEXT, comment TEXT, label TEXT, compilation INTEGER DEFAULT 0,
+    has_art INTEGER DEFAULT 0,
     added_at REAL, last_seen REAL, missing INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_tracks_folder ON tracks(folder);
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS analysis (
     energy REAL, danceability REAL, heat_score REAL,
     loudness_db REAL, bass_ratio REAL, brightness REAL,
     pulse_clarity REAL, onset_rate REAL,
+    lufs REAL, peak_db REAL, key_candidates TEXT, tuning_cents REAL,
     size INTEGER, mtime REAL, analysed_at REAL, version INTEGER, error TEXT
 );
 
@@ -85,18 +87,52 @@ CREATE TABLE IF NOT EXISTS genre_edits (
     batch_id INTEGER REFERENCES genre_batches(id),
     track_id INTEGER, path TEXT, old_genre TEXT, new_genre TEXT, status TEXT, error TEXT
 );
+
+-- Your own corrections to detected BPM and key, kept inside the app.
+CREATE TABLE IF NOT EXISTS overrides (
+    track_id INTEGER PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+    bpm REAL, camelot TEXT, updated REAL
+);
+
+-- Any tag edit (bulk editor, tag doctor, album art) as an undoable batch.
+CREATE TABLE IF NOT EXISTS tag_batches (
+    id INTEGER PRIMARY KEY, created REAL, kind TEXT, description TEXT,
+    count INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, undone INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tag_edits (
+    id INTEGER PRIMARY KEY,
+    batch_id INTEGER REFERENCES tag_batches(id),
+    track_id INTEGER, path TEXT,
+    old_json TEXT, new_json TEXT, art_backup TEXT,
+    status TEXT, error TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_tag_edits_batch ON tag_edits(batch_id);
+
+CREATE TABLE IF NOT EXISTS crates (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, rules TEXT NOT NULL, created REAL, updated REAL
+);
 """
+
+# Columns added after the first schema, for databases made by an earlier build.
+_MIGRATIONS = [
+    ("tracks", "has_art", "INTEGER DEFAULT 0"),
+    ("analysis", "lufs", "REAL"),
+    ("analysis", "peak_db", "REAL"),
+    ("analysis", "key_candidates", "TEXT"),
+    ("analysis", "tuning_cents", "REAL"),
+]
 
 TRACK_FIELDS = (
     "path", "folder", "filename", "ext", "size", "mtime", "title", "artist", "album",
     "albumartist", "genre", "year", "date_tag", "track_no", "disc_no", "duration",
-    "bitrate", "sample_rate", "tag_bpm", "tag_key", "comment", "label", "compilation",
+    "bitrate", "sample_rate", "tag_bpm", "tag_key", "comment", "label", "compilation", "has_art",
 )
 
 ANALYSIS_FIELDS = (
     "bpm", "bpm_confidence", "key", "camelot", "key_confidence", "energy",
     "danceability", "heat_score", "loudness_db", "bass_ratio", "brightness",
-    "pulse_clarity", "onset_rate", "size", "mtime", "analysed_at", "version", "error",
+    "pulse_clarity", "onset_rate", "lufs", "peak_db", "key_candidates", "tuning_cents",
+    "size", "mtime", "analysed_at", "version", "error",
 )
 
 
@@ -113,6 +149,11 @@ class Library:
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.executescript(SCHEMA)
+            for table, col, decl in _MIGRATIONS:
+                have = {r[1] for r in self._conn.execute(f"PRAGMA table_info({table})")}
+                if col not in have:
+                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+            self._conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
             self._conn.execute(
                 "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
@@ -215,6 +256,60 @@ class Library:
         with self.tx() as c:
             c.execute("UPDATE tracks SET genre=? WHERE id=?", (genre, track_id))
 
+    def refresh_after_tag_write(self, track_id: int | None, path: str) -> dict:
+        """Re-read a file whose tags were just written. The audio didn't change, so the stored
+        analysis is kept valid by moving its size and time stamp along with the file."""
+        from .tags import read_file
+
+        row = read_file(path)
+        self.upsert_tracks([row])
+        with self.tx() as c:
+            tid = track_id or c.execute("SELECT id FROM tracks WHERE path_key=?", (norm_key(path),)).fetchone()[0]
+            c.execute("UPDATE analysis SET size=?, mtime=? WHERE track_id=? AND error IS NULL",
+                      (row.get("size"), row.get("mtime"), tid))
+        return row
+
+    # ---------------------------------------------------------------- overrides
+    def set_override(self, track_id: int, bpm: float | None = None, camelot: str | None = None,
+                     clear_bpm: bool = False, clear_key: bool = False) -> None:
+        cur = self.query("SELECT bpm, camelot FROM overrides WHERE track_id=?", (track_id,))
+        old_bpm, old_key = (cur[0]["bpm"], cur[0]["camelot"]) if cur else (None, None)
+        new_bpm = None if clear_bpm else (bpm if bpm is not None else old_bpm)
+        new_key = None if clear_key else (camelot if camelot is not None else old_key)
+        with self.tx() as c:
+            if new_bpm is None and new_key is None:
+                c.execute("DELETE FROM overrides WHERE track_id=?", (track_id,))
+            else:
+                c.execute("INSERT OR REPLACE INTO overrides(track_id, bpm, camelot, updated) VALUES (?, ?, ?, ?)",
+                          (track_id, new_bpm, new_key, time.time()))
+
+    def plays_for(self, track_id: int) -> list[dict]:
+        return [dict(r) for r in self.query(
+            "SELECT source, play_count, last_played, first_played FROM plays WHERE track_id=? ORDER BY source",
+            (track_id,))]
+
+    def events_for(self, track_id: int) -> list[tuple[str, float]]:
+        return [(r[0], r[1]) for r in self.query(
+            "SELECT source, played_at FROM play_events WHERE track_id=? ORDER BY played_at", (track_id,))]
+
+    # ------------------------------------------------------------------ crates
+    def crates(self) -> list[dict]:
+        return [dict(r) for r in self.query("SELECT * FROM crates ORDER BY name COLLATE NOCASE")]
+
+    def save_crate(self, name: str, rules: str, crate_id: int | None = None) -> int:
+        now = time.time()
+        with self.tx() as c:
+            if crate_id:
+                c.execute("UPDATE crates SET name=?, rules=?, updated=? WHERE id=?", (name, rules, now, crate_id))
+                return crate_id
+            cur = c.execute("INSERT INTO crates(name, rules, created, updated) VALUES (?, ?, ?, ?)",
+                            (name, rules, now, now))
+            return int(cur.lastrowid)
+
+    def delete_crate(self, crate_id: int) -> None:
+        with self.tx() as c:
+            c.execute("DELETE FROM crates WHERE id=?", (crate_id,))
+
     def remove_missing(self) -> int:
         with self.tx() as c:
             cur = c.execute("DELETE FROM tracks WHERE missing=1")
@@ -310,10 +405,12 @@ SELECT t.*,
        a.bpm AS bpm_detected, a.bpm_confidence, a.key AS key_detected, a.camelot, a.key_confidence,
        a.energy, a.danceability, a.heat_score, a.loudness_db, a.bass_ratio, a.brightness,
        a.pulse_clarity, a.onset_rate, a.analysed_at, a.error AS analysis_error,
+       a.lufs, a.peak_db, a.key_candidates, a.tuning_cents,
+       o.bpm AS bpm_override, o.camelot AS key_override,
        (SELECT SUM(p.play_count) FROM plays p WHERE p.track_id=t.id) AS play_count,
        (SELECT MAX(p.last_played) FROM plays p WHERE p.track_id=t.id) AS last_played,
        (SELECT MIN(p.first_played) FROM plays p WHERE p.track_id=t.id) AS first_played
-FROM tracks t LEFT JOIN analysis a ON a.track_id = t.id
+FROM tracks t LEFT JOIN analysis a ON a.track_id = t.id LEFT JOIN overrides o ON o.track_id = t.id
 """
 
 

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import os
-import subprocess
-import sys
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QHBoxLayout, QLineEdit, QMessageBox, QSpinBox
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLineEdit, QMessageBox, QSpinBox,
+)
 
 from ... import APP_NAME, __version__
 from ...paths import app_data_dir, backups_dir, logs_dir
@@ -37,6 +37,29 @@ class SettingsPage(Page):
         self.batch.setSingleStep(100)
         self.batch.setValue(s.batch_size)
         f.addRow("Default songs per organise batch", self.batch)
+        self.key_style = QComboBox()
+        for v, t in (("musical", "Musical, like Am or F#m (works in every DJ app)"), ("camelot", "Camelot, like 8A"),
+                     ("openkey", "Open Key, like 1m (Traktor style)")):
+            self.key_style.addItem(t, v)
+        self.key_style.setCurrentIndex(max(0, self.key_style.findData(s.key_tag_style)))
+        f.addRow("How keys are written into tags", self.key_style)
+        self.art_size = QSpinBox()
+        self.art_size.setRange(300, 3000)
+        self.art_size.setSingleStep(100)
+        self.art_size.setSuffix(" pixels")
+        self.art_size.setValue(s.art_max_size)
+        self.art_size.setToolTip("Bigger covers are shrunk to this size before they go into a song (1000 suits DJ apps)")
+        f.addRow("Largest album art size", self.art_size)
+        self.art_online = QCheckBox("Allow album art lookup online (MusicBrainz and the Cover Art Archive)")
+        self.art_online.setChecked(s.art_online_ok)
+        self.art_online.setToolTip("Only the artist and album names are sent, and only when you click a lookup button")
+        f.addRow(self.art_online)
+        er = QHBoxLayout()
+        self.exports = QLineEdit(s.exports_dir)
+        self.exports.setPlaceholderText("Documents\\DJ MV Organiser Exports")
+        er.addWidget(self.exports, 1)
+        er.addWidget(button("Choose...", slot=self._choose_exports))
+        f.addRow("Folder for exported playlists", er)
         f.addRow(button("Save", "Primary", self._save))
         self.body.addWidget(g)
 
@@ -62,8 +85,9 @@ class SettingsPage(Page):
         al = QFormLayout(a)
         al.addRow(label(f"{APP_NAME} {__version__}", "Section"))
         al.addRow(label("Organises a DJ's music folders by genre, decade, artist, album and more, scores every song "
-                        "green, amber or red for danceability, and keeps VirtualDJ and other DJ software in step. "
-                        "It never deletes music files and works fully offline.", wrap=True))
+                        "green, amber or red for danceability, finds each song's key for harmonic mixing, fixes tags and "
+                        "album art, and keeps VirtualDJ and other DJ software in step. It never deletes music files and "
+                        "only goes online when you ask it to look up album art.", wrap=True))
         al.addRow(button("Open the user guide", slot=self.nav.open_guide))
         self.body.addWidget(a)
         self.body.addStretch(1)
@@ -73,8 +97,17 @@ class SettingsPage(Page):
         s.unknown_label = self.unknown.text().strip() or "Unknown"
         s.prefer_tag_bpm = self.prefer_tag.isChecked()
         s.batch_size = self.batch.value()
+        s.key_tag_style = self.key_style.currentData()
+        s.art_max_size = self.art_size.value()
+        s.art_online_ok = self.art_online.isChecked()
+        s.exports_dir = self.exports.text().strip()
         self.ctx.save_settings()
         self.ctx.status.emit("Settings saved.")
+
+    def _choose_exports(self) -> None:
+        d = QFileDialog.getExistingDirectory(self, "Choose a folder for exported playlists")
+        if d:
+            self.exports.setText(os.path.normpath(d))
 
     def _forget_missing(self) -> None:
         n = self.ctx.lib.scalar("SELECT COUNT(*) FROM tracks WHERE missing=1") or 0

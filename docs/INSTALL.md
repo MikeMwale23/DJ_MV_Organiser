@@ -2,7 +2,7 @@
 
 This guide is for someone who has never installed software from GitHub before. It takes about five minutes.
 
-**You need:** a Windows 10 or Windows 11 PC (64-bit) and an internet connection for the download. The app itself works offline.
+**You need:** a Windows 10 or Windows 11 PC (64-bit) and an internet connection for the download. The app works offline, apart from album art lookups you choose to make.
 
 ---
 
@@ -33,7 +33,7 @@ The first time the app opens, a short welcome appears:
 2. **Tick the DJ software you use.** VirtualDJ is ticked by default. Tick every one you use; the app finds their libraries by itself.
 3. Click **Save and scan my music**. The app reads the tags of every song. For 30,000 songs this takes a few minutes. Nothing is moved or changed during this step.
 
-When it finishes, go to **Heat Scan** and click **Scan songs not yet scanned** to work out BPM, key and heat level (green, amber or red) for every song. This runs in the background and you can keep using the app. Expect roughly 30 minutes to 2 hours for 30,000 songs, depending on the PC and the drive the music is on, and you can stop and carry on later at any time.
+When it finishes, go to **Heat Scan** and click **Scan songs not yet scanned** to work out BPM, key and heat level (green, amber or red) for every song. This runs in the background and you can keep using the app. Expect roughly 1 to 3 hours for 30,000 songs, depending on the PC and the drive the music is on, and you can stop and carry on later at any time.
 
 Then read the **[User guide](USER_GUIDE.md)** (also under **Settings > Open the user guide** inside the app) before you organise anything.
 

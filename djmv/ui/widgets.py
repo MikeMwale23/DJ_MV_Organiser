@@ -6,7 +6,7 @@ from PySide6.QtCharts import (
     QScatterSeries, QStackedBarSeries, QValueAxis,
 )
 from PySide6.QtCore import QMargins, QRect, QSize, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QStyle, QStyleOptionViewItem, QFrame, QHBoxLayout, QLabel, QListWidget, QPushButton, QScrollArea, QSizePolicy,
     QStyledItemDelegate, QVBoxLayout, QWidget,

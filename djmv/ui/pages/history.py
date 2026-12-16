@@ -1,10 +1,9 @@
-"""History: every organise batch and genre change, with undo."""
+"""History: every organise batch, genre change and tag or album art change, with undo."""
 from __future__ import annotations
 
 import os
 import time
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QMessageBox, QPlainTextEdit, QProgressBar,
     QTableWidget, QTableWidgetItem, QVBoxLayout,
@@ -13,6 +12,7 @@ from PySide6.QtWidgets import (
 from ...djapps import make_dj_sync, running_apps, update_dj_paths
 from ...genres import genre_batches, undo_genre_batch
 from ...organiser.executor import undo_batch
+from ...tagedit import ART, batch_edits, tag_batches, undo_tag_batch
 from ..widgets import Page, button, label
 from ..workers import JobRunner
 
@@ -39,7 +39,7 @@ def _table(headers):
 
 class HistoryPage(Page):
     def __init__(self, ctx, nav):
-        super().__init__("History", "Every batch of moves and every genre change is recorded here. Undo puts the files "
+        super().__init__("History", "Every batch of moves, genre change and tag or album art change is recorded here. Undo puts the files "
                          "back exactly where they were, and puts your DJ software's paths back too.", scroll=True)
         self.ctx, self.nav = ctx, nav
         self.runner = JobRunner(self)
@@ -78,6 +78,22 @@ class HistoryPage(Page):
         row2.addWidget(self.gundo_btn)
         row2.addStretch(1)
         self.body.addLayout(row2)
+
+        self.body.addWidget(label("Tag and album art changes", "Section"))
+        self.tagb = _table(["When", "What", "Songs", "Problems", "Status"])
+        for i, w in enumerate((140, 520, 70, 80)):
+            self.tagb.setColumnWidth(i, w)
+        self.tagb.setMinimumHeight(200)
+        self.tagb.itemSelectionChanged.connect(self._sel)
+        self.body.addWidget(self.tagb)
+        row3 = QHBoxLayout()
+        self.tundo_btn = button("Undo these tag changes...", "Danger", self.undo_tags)
+        self.tdetails_btn = button("Show details", slot=self.tag_details)
+        for b in (self.tundo_btn, self.tdetails_btn):
+            b.setEnabled(False)
+            row3.addWidget(b)
+        row3.addStretch(1)
+        self.body.addLayout(row3)
         ctx.library_changed.connect(self.refresh)
         self.refresh()
 
@@ -96,6 +112,14 @@ class HistoryPage(Page):
             for c, v in enumerate((_when(g["created"]), g["genre"], str(g["count"] or 0),
                                    "Undone" if g["undone"] else "Done")):
                 self.genres.setItem(r, c, QTableWidgetItem(v))
+        self._tags = tag_batches(self.ctx.lib)
+        self.tagb.setRowCount(len(self._tags))
+        for r, b in enumerate(self._tags):
+            for c, v in enumerate((_when(b["created"]), b["description"], str(b["count"] or 0), str(b["failed"] or 0),
+                                   "Undone" if b["undone"] else "Done")):
+                it = QTableWidgetItem(v)
+                it.setToolTip(v)
+                self.tagb.setItem(r, c, it)
         self._sel()
 
     def _current(self):
@@ -114,6 +138,15 @@ class HistoryPage(Page):
         self.dj_btn.setEnabled(bool(b) and b["status"] in ("done", "partial") and not self.runner.busy)
         g = self._current_genre()
         self.gundo_btn.setEnabled(bool(g) and not g["undone"] and not self.runner.busy)
+        tb = self._current_tags()
+        self.tundo_btn.setEnabled(bool(tb) and not tb["undone"] and (tb["count"] or 0) > 0 and not self.runner.busy)
+        self.tdetails_btn.setEnabled(bool(tb))
+
+    def _current_tags(self):
+        if not hasattr(self, "tagb"):
+            return None
+        r = self.tagb.currentRow()
+        return self._tags[r] if 0 <= r < len(self._tags) and self.tagb.selectedItems() else None
 
     def details(self) -> None:
         b = self._current()
@@ -213,8 +246,56 @@ class HistoryPage(Page):
         QMessageBox.information(self, "Undo finished", msg)
         self.ctx.invalidate()
 
+    def tag_details(self) -> None:
+        b = self._current_tags()
+        if not b:
+            return
+        lines = [b["description"], ""]
+        for e in batch_edits(self.ctx.lib, b["id"]):
+            lines.append(f"[{e['status']}] {e['path']}" + (f"   ({e['error']})" if e.get("error") else ""))
+            for k, new in e["new"].items():
+                old = e["old"].get(k)
+                if k == ART:
+                    lines.append(f"      album art: {'replaced' if old else 'added'}" if new else "      album art: removed")
+                else:
+                    lines.append(f"      {k}: {old if old not in (None, '') else '(empty)'}  ->  "
+                                 f"{new if new not in (None, '') else '(removed)'}")
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Tag changes")
+        dlg.resize(1000, 600)
+        lay = QVBoxLayout(dlg)
+        txt = QPlainTextEdit("\n".join(lines))
+        txt.setReadOnly(True)
+        lay.addWidget(txt)
+        lay.addWidget(button("Close", slot=dlg.accept))
+        dlg.exec()
+
+    def undo_tags(self) -> None:
+        b = self._current_tags()
+        if not b:
+            return
+        if QMessageBox.question(self, "Undo tag changes?",
+                                f"Put back the tags (and album art) these {b['count']:,} songs had before this change?"
+                                ) != QMessageBox.Yes:
+            return
+        if not self.ctx.begin("Undoing tag changes"):
+            QMessageBox.information(self, "Please wait", f"Something else is running: {self.ctx.busy_text()}.")
+            return
+        lib = self.ctx.lib
+        self.tundo_btn.setEnabled(False)
+        self.runner.start(lambda p, s: undo_tag_batch(lib, b["id"]), None, self._tags_done, self._failed)
+
+    def _tags_done(self, res) -> None:
+        self.ctx.end("Undoing tag changes")
+        msg = f"Tags put back on {res.changed:,} songs."
+        if res.failed:
+            msg += f" {res.failed} couldn't be changed:\n" + "\n".join(f"  {os.path.basename(p)}: {e}" for p, e in res.errors[:8])
+        QMessageBox.information(self, "Undo finished", msg)
+        self.ctx.invalidate()
+
     def _failed(self, err: str) -> None:
         self.ctx.end("Undoing a batch")
         self.ctx.end("Undoing genres")
+        self.ctx.end("Undoing tag changes")
         self.progress.hide()
         QMessageBox.warning(self, "Something went wrong", err)

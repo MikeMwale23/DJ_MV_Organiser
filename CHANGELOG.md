@@ -10,4 +10,10 @@ First release.
 - Genre tagger for folders, albums, current genres and picked files, with undo.
 - DJ software support: VirtualDJ and Traktor (history and paths), Serato and Engine DJ (partial history, paths), DJUCED (experimental), rekordbox (history from exported XML). Backups before every change.
 - Analytics, forgotten gems, tempo gaps, duplicate finder and a set builder with M3U and CSV export.
+- Track Info page: every detail of one song, BPM and key corrections, loudness, play history, best mixes, waveform.
+- Harmonic Mixing page: improved key detection (tuning correction, bass and harmonic chroma), clickable Camelot wheel, compatible-song ranking by key and tempo, set chaining and M3U8 export.
+- Album Art page: embedded and folder covers, MusicBrainz and Cover Art Archive lookup (only with permission), your own image, bulk lookup with review, confirmed batch writes.
+- Tag Doctor: problem finder with bulk fixes, BPM and key writing (musical, Camelot or Open Key), and a bulk tag editor.
+- Smart Crates: rule-based crates with presets, exported to VirtualDJ, Serato, rekordbox, Traktor and M3U8.
+- Every tag and album art change is journaled and can be undone from History, and is recovered if the app stops mid-write.
 - Windows installer built by GitHub Actions, with a self-test of the built app.

@@ -62,6 +62,8 @@ def decade_of(year: int | None) -> str | None:
 
 
 def effective_bpm(t: dict, settings: Settings) -> float | None:
+    if t.get("bpm_override"):
+        return float(t["bpm_override"])
     tag = t.get("tag_bpm")
     det = t.get("bpm_detected")
     if settings.prefer_tag_bpm and tag:
@@ -70,7 +72,7 @@ def effective_bpm(t: dict, settings: Settings) -> float | None:
 
 
 def effective_key(t: dict) -> str | None:
-    return t.get("camelot") or camelot_of(t.get("tag_key"))
+    return t.get("key_override") or t.get("camelot") or camelot_of(t.get("tag_key"))
 
 
 @dataclass

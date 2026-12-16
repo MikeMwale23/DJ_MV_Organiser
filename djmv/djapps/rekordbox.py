@@ -15,9 +15,7 @@ File > Library > Relocate > Auto Relocate, pointed at the organised folder.
 from __future__ import annotations
 
 import os
-import time
 import xml.etree.ElementTree as ET
-from datetime import datetime
 from urllib.parse import quote, unquote
 
 from ..paths import documents_dir
@@ -68,13 +66,6 @@ class Rekordbox(DJApp):
                         continue
                     count = int(el.get("PlayCount") or 0)
                     if count:
-                        first = None
-                        da = el.get("DateAdded")
-                        if da:
-                            try:
-                                first = time.mktime(datetime.strptime(da, "%Y-%m-%d").timetuple())
-                            except ValueError:
-                                first = None
                         h.records.append(PlayRecord(location_to_path(el.get("Location")), count, None, None))
                     el.clear()
             except (ET.ParseError, OSError) as e:

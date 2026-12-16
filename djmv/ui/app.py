@@ -21,7 +21,7 @@ def setup_logging() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from PySide6.QtCore import QLockFile, Qt
+    from PySide6.QtCore import QLockFile
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -56,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
 
     lib = Library()
     fixed = recover_interrupted(lib)
+    from ..tagedit import recover_interrupted_tag_edits
+    recover_interrupted_tag_edits(lib)
     settings = Settings.load()
     ctx = AppContext(lib, settings)
     win = MainWindow(ctx)

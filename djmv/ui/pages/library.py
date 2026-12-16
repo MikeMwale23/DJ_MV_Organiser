@@ -106,6 +106,8 @@ class LibraryPage(Page):
         hh.setStretchLastSection(True)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
+        self.table.doubleClicked.connect(lambda idx: self.nav.open_track_info(
+            self.model.tracks[self.proxy.mapToSource(idx).row()]["id"]))
         self.body.addWidget(self.table, 1)
         self.count_label = label("", "Muted")
         self.body.addWidget(self.count_label)
@@ -156,6 +158,14 @@ class LibraryPage(Page):
         if not sel:
             return
         m = QMenu(self)
+        ids = [t["id"] for t in sel]
+        if len(sel) == 1:
+            m.addAction("Track info", lambda: self.nav.open_track_info(sel[0]["id"]))
+            m.addAction("Find songs that mix with this", lambda: self.nav.open_harmonic(sel[0]["id"]))
+            m.addAction("Album art...", lambda: self.nav.open_album_art(sel[0]["id"]))
+        m.addAction(f"Edit tags on {len(sel)} song{'s' if len(sel) != 1 else ''}...", lambda: self.nav.open_tag_editor(ids))
+        m.addAction("Check these songs' tags in Tag Doctor", lambda: self._doctor(ids))
+        m.addSeparator()
         m.addAction(f"Set genre for {len(sel)} song{'s' if len(sel) != 1 else ''}...",
                     lambda: self.nav.open_genre_tagger([t["id"] for t in sel]))
         m.addAction("Heat scan these songs", lambda: self.nav.open_heat_scan([t["id"] for t in sel]))
@@ -163,6 +173,12 @@ class LibraryPage(Page):
             m.addAction("Build a set from this song", lambda: self.nav.open_set_builder(sel[0]["id"]))
             m.addAction("Show in File Explorer", lambda: reveal_in_explorer(sel[0]["path"]))
         m.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _doctor(self, ids: list[int]) -> None:
+        self.nav.open_tag_editor(ids)
+        doc = self.nav.pages["tagdoctor"]
+        doc.tabs.setCurrentIndex(0)
+        doc.run_checks()
 
     # ---------------------------------------------------------------- scan
     def _folders_changed(self, folders: list[str]) -> None:

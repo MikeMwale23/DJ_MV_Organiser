@@ -1,6 +1,6 @@
 # DJ MV Organiser
 
-A Windows app for DJs with big music collections. It sorts songs into tidy folders, gives every song a heat level (green, amber or red) before you ever play it, keeps your DJ software pointing at the right files after a move, and shows charts about what you own and what you actually play.
+A Windows app for DJs with big music collections. It sorts songs into tidy folders, gives every song a heat level (green, amber or red) and a musical key before you ever play it, suggests songs that mix well, fixes tags and album art, keeps your DJ software pointing at the right files after a move, and shows charts about what you own and what you actually play.
 
 **Installing it:** see **[docs/INSTALL.md](docs/INSTALL.md)**. In short: download `DJ-MV-Organiser-Setup-x.y.z.exe` from the [latest release](https://github.com/MikeMwale23/DJ_MV_Organiser/releases/latest), run it, and choose **More info > Run anyway** if Windows SmartScreen appears.
 
@@ -14,14 +14,19 @@ A Windows app for DJs with big music collections. It sorts songs into tidy folde
 - **DJ software support** for VirtualDJ, Traktor Pro, Serato DJ, Engine DJ, DJUCED (experimental) and rekordbox (play counts from an exported XML). Play history comes in for the analytics, and after a move the app rewrites the DJ library's file paths so cue points, loops and history follow the songs. Each DJ database is backed up first, and the app won't touch one while that program is open.
 - **Analytics**: genres, decades, BPM, heat, keys, formats, last played, play frequency, plays by month and weekday, genre profiles, forgotten gems, tempo gaps and possible duplicates.
 - **Set builder**: harmonic, BPM-matched suggestions and whole sets shaped as a journey, a build or a steady run, saved as M3U or CSV.
+- **Track info**: everything about one song, with BPM and key corrections, loudness, play history, best mixes and a waveform.
+- **Harmonic mixing**: a clickable Camelot wheel, compatible songs ranked by key and tempo, and a song-by-song set chain.
+- **Album art**: finds embedded and folder covers, looks missing ones up on MusicBrainz and the Cover Art Archive, or uses your own image, and writes covers in batches after you confirm.
+- **Tag doctor**: finds junk, missing fields, ALL CAPS, spelling variants and more, fixes them in bulk, writes detected BPM and key into tags, and has a bulk tag editor.
+- **Smart crates**: saved rule-based crates exported to VirtualDJ, Serato, rekordbox, Traktor or M3U8.
 
 ## Safety
 
 - Music files are never deleted, only moved.
 - Nothing moves until you've seen the preview and confirmed.
-- Every move and genre change can be undone.
+- Every move, genre change, tag edit and album art change can be undone.
 - DJ databases are backed up before any change.
-- No network access: everything runs on the PC.
+- The only network use is album art lookups (MusicBrainz and the Cover Art Archive), and only after you allow it.
 
 ## For developers
 
@@ -44,6 +49,8 @@ Project layout:
 | `djmv/organiser/` | Folder naming, move planning, moving, undo and crash recovery |
 | `djmv/djapps/` | One module per DJ program: history import and path updates |
 | `djmv/genres.py`, `analytics.py`, `setbuilder.py` | Genre tagging, charts data, set building |
+| `djmv/keydetect.py`, `loudness.py`, `harmonic.py` | Key detection, loudness (LUFS), Camelot matching |
+| `djmv/tagedit.py`, `tagdoctor.py`, `artwork.py`, `crates.py` | Undoable tag writes, tag checks, album art, smart crates and exports |
 | `djmv/ui/` | PySide6 interface |
 | `packaging/` | PyInstaller recipe, Inno Setup script, icon and version helpers |
 | `.github/workflows/build-windows.yml` | Builds, self-tests and packages the Windows installer |
