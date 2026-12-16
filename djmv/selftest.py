@@ -44,6 +44,12 @@ def run(out_path: str | None) -> int:
         faulthandler.enable(crash_file, all_threads=True)
     try:
         stage("start")
+        if getattr(sys, "frozen", False) and sys.platform == "win32":
+            import struct
+            with open(sys.executable, "rb") as f:
+                head = f.read(4096)
+            pe = struct.unpack_from("<I", head, 0x3C)[0]
+            report["checks"]["stack_reserve_kb"] = struct.unpack_from("<Q", head, pe + 24 + 72)[0] // 1024
         import soundfile as sf
 
         from .analyzer import run_analysis

@@ -1,6 +1,7 @@
 # PyInstaller build recipe for DJ MV Organiser (run from the repository root):
 #   pyinstaller packaging/djmv.spec --noconfirm --clean
 import os
+import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
@@ -63,3 +64,11 @@ exe = EXE(
         os.path.join(ROOT, "packaging", "version_info.txt")) else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name=APP)
+
+# PyInstaller's bootloader reserves a 1 MB stack, less than python.exe's 2 MB; libsndfile's MP3 encoder
+# overflows it. Raise it for the app, its threads and its heat scan worker processes.
+if sys.platform == "win32":
+    sys.path.insert(0, os.path.join(ROOT, "packaging"))
+    from set_stack_size import set_stack_size
+    _old, _new = set_stack_size(os.path.join(DISTPATH, APP, APP + ".exe"))
+    print(f"Stack reserve {_old // 1024} KB -> {_new // 1024} KB")
