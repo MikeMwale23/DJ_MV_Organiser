@@ -1,0 +1,5 @@
+# Tests and packaging (minimum versions)
+pytest>=8.0
+pyinstaller>=6.6
+pyinstaller-hooks-contrib>=2024.0
+Pillow>=10.0
