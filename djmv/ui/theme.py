@@ -81,3 +81,36 @@ QToolTip {{ background: {PANEL_2}; color: {TEXT}; border: 1px solid {BORDER}; }}
 QMenu {{ background: {PANEL}; border: 1px solid {BORDER}; }}
 QMenu::item:selected {{ background: {ACCENT}; }}
 """
+
+
+def palette():
+    """The theme as a Qt palette.
+
+    The style sheet colours most widgets, but dialogs, message boxes and the boxes of tick boxes
+    take their background from the palette. Without this they use Fusion's light palette, so the
+    light theme text is hard to read on them when Windows is in light mode.
+    """
+    from PySide6.QtGui import QColor, QPalette
+
+    pal = QPalette()
+    roles = {
+        QPalette.Window: BG, QPalette.WindowText: TEXT, QPalette.Base: PANEL, QPalette.AlternateBase: PANEL_2,
+        QPalette.Text: TEXT, QPalette.BrightText: "#ffffff", QPalette.Button: PANEL_2, QPalette.ButtonText: TEXT,
+        QPalette.Highlight: ACCENT, QPalette.HighlightedText: "#ffffff", QPalette.ToolTipBase: PANEL_2,
+        QPalette.ToolTipText: TEXT, QPalette.PlaceholderText: MUTED, QPalette.Link: ACCENT_2,
+        QPalette.LinkVisited: ACCENT, QPalette.Light: BORDER, QPalette.Midlight: PANEL_2, QPalette.Mid: BORDER,
+        QPalette.Dark: "#0e0f13", QPalette.Shadow: "#000000",
+    }
+    for role, colour in roles.items():
+        pal.setColor(role, QColor(colour))
+    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
+        pal.setColor(QPalette.Disabled, role, QColor(MUTED))
+    pal.setColor(QPalette.Disabled, QPalette.Highlight, QColor(PANEL_2))
+    return pal
+
+
+def apply(app) -> None:
+    """Give the whole app the dark theme: Fusion style, the dark palette and the style sheet."""
+    app.setStyle("Fusion")
+    app.setPalette(palette())
+    app.setStyleSheet(QSS)

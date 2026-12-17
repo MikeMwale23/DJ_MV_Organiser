@@ -42,8 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
-    app.setStyle("Fusion")
-    app.setStyleSheet(theme.QSS)
+    theme.apply(app)
     icon = resource_path("assets", "icon.png")
     if os.path.exists(icon):
         app.setWindowIcon(QIcon(icon))
