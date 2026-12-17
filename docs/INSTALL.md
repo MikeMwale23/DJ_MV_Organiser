@@ -10,7 +10,7 @@ This guide is for someone who has never installed software from GitHub before. I
 
 1. Open this page in your web browser: **https://github.com/MikeMwale23/DJ_MV_Organiser/releases/latest**
 2. Scroll down to the section called **Assets**.
-3. Click the file whose name starts with **DJ-MV-Organiser-Setup** and ends with **.exe** (for example `DJ-MV-Organiser-Setup-1.0.0.exe`).
+3. Click the file whose name starts with **DJ-MV-Organiser-Setup** and ends with **.exe** (for example `DJ-MV-Organiser-Setup-1.0.1.exe`).
 4. Your browser saves it to your **Downloads** folder.
 
 > If your browser says the file "isn't commonly downloaded", click the three dots next to the warning (or the arrow) and choose **Keep**. This happens with any new program that hasn't been downloaded by many people yet.

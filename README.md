@@ -62,10 +62,10 @@ Project layout:
 Every push and pull request builds the installer on GitHub Actions (download it from the run's **Artifacts**). To publish a release, update `__version__` in `djmv/__init__.py` and `CHANGELOG.md`, then push a tag:
 
 ```
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
-The workflow attaches `DJ-MV-Organiser-Setup-1.0.0.exe` to a new GitHub release.
+The workflow attaches `DJ-MV-Organiser-Setup-1.0.1.exe` to a new GitHub release.
 
 The data folder can be moved for testing with the `DJMV_DATA_DIR` environment variable.

@@ -2,7 +2,7 @@
 
 APP_NAME = "DJ MV Organiser"
 APP_ID = "DJMVOrganiser"
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 AUDIO_EXTENSIONS = (
     ".mp3", ".flac", ".wav", ".m4a", ".aac", ".mp4", ".ogg", ".oga", ".opus",

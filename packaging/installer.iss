@@ -1,7 +1,7 @@
 ; Inno Setup script for DJ MV Organiser.
-; Built by GitHub Actions:  iscc /DMyAppVersion=1.0.0 packaging\installer.iss
+; Built by GitHub Actions:  iscc /DMyAppVersion=1.0.1 packaging\installer.iss
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #define MyAppName "DJ MV Organiser"
 #define MyAppExe "DJ MV Organiser.exe"

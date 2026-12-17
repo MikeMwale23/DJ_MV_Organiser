@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Every window, message box and tick box now uses the dark theme, so the welcome window and dialogs are readable when Windows is in light mode.
+- Added an illustrated, printable install and user guide: docs/guide/DJ-MV-Organiser-Guide.pdf.
+
 ## 1.0.0
 
 First release.
