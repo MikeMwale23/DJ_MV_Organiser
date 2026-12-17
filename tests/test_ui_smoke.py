@@ -15,7 +15,7 @@ from test_djapps import make_vdj  # noqa: E402
 def qapp():
     app = QApplication.instance() or QApplication([])
     from djmv.ui import theme
-    app.setStyleSheet(theme.QSS)
+    theme.apply(app)
     yield app
 
 
@@ -196,4 +196,29 @@ def test_welcome_dialog_saves(qapp, data_dir):
     dlg.accept()
     s = Settings.load()
     assert s.first_run_done and s.library_folders == ["C:\\Music"] and set(s.dj_apps_enabled) == {"virtualdj", "serato"}
+    lib.close()
+
+
+def test_dialogs_use_the_dark_theme(qapp, data_dir):
+    """Dialogs and tick boxes take their colours from the palette: they must be dark with light text,
+    whatever the Windows colour scheme, or the theme's light text is unreadable on them."""
+    from PySide6.QtGui import QPalette
+
+    from djmv.db import Library
+    from djmv.settings import Settings
+    from djmv.ui.context import AppContext
+    from djmv.ui.welcome import WelcomeDialog
+
+    lib = Library()
+    dlg = WelcomeDialog(AppContext(lib, Settings()))
+    box = dlg.boxes["virtualdj"]
+    for widget in (dlg, box):
+        pal = widget.palette()
+        for group in (QPalette.Active, QPalette.Inactive):
+            assert pal.color(group, QPalette.Window).lightness() < 60
+            assert pal.color(group, QPalette.Base).lightness() < 60
+            assert pal.color(group, QPalette.WindowText).lightness() > 180
+            assert pal.color(group, QPalette.Text).lightness() > 180
+    msg = QMessageBox()
+    assert msg.palette().color(QPalette.Window).lightness() < 60
     lib.close()
